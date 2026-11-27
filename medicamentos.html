@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Medicamentos — FarmaPanel</title>
+
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/menu.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="space-y-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-title-sm font-bold text-heading">Medicamentos</h1>
+          <p class="mt-1 text-sm text-muted">Catálogo de produtos e controle de estoque.</p>
+        </div>
+        <button class="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+          <span id="btn-add-icon"></span> Novo medicamento
+        </button>
+      </div>
+
+      <section class="surface-card rounded-2xl border shadow-theme-sm">
+        <header class="flex flex-col gap-3 border-b border-themed px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
+          <div>
+            <h3 class="text-base font-semibold text-heading">Catálogo de Medicamentos</h3>
+            <p class="mt-0.5 text-xs text-muted">Pesquise por nome, princípio ativo ou categoria</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="search" placeholder="Buscar..." class="h-9 w-44 rounded-lg border border-themed bg-gray-50 px-3 text-sm text-body outline-none focus:border-brand-300 dark:bg-gray-900" />
+            <select id="cat-filter" class="surface-card h-9 rounded-lg border border-themed bg-card-bg px-3 text-sm text-body outline-none focus:border-brand-300">
+              <option value="">Todas as categorias</option>
+              <option>Genérico</option>
+              <option>Referência</option>
+              <option>Similar</option>
+              <option>Controlado</option>
+              <option>Dermocosméticos</option>
+            </select>
+          </div>
+        </header>
+        <div class="overflow-x-auto p-5 md:p-6">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-themed text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th class="w-12 py-3"><input type="checkbox" id="select-all" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></th>
+                <th class="py-3 pr-4 font-medium">Medicamento</th>
+                <th class="py-3 pr-4 font-medium">Princípio Ativo</th>
+                <th class="py-3 pr-4 font-medium">Categoria</th>
+                <th class="py-3 pr-4 font-medium">Estoque</th>
+                <th class="py-3 pr-4 font-medium">Preço</th>
+                <th class="py-3 pr-4 font-medium">Status</th>
+                <th class="py-3 pr-4 text-right font-medium">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rows" class="divide-y divide-themed"></tbody>
+          </table>
+        </div>
+        <footer class="border-t border-themed px-5 py-3 text-xs text-muted md:px-6">
+          Mostrando <span id="row-count">0</span> medicamentos
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script>
+    document.getElementById('btn-add-icon').innerHTML = icon('plus', { size: 16, strokeWidth: 2.5 });
+
+    const ROWS = [
+      { id: '1', nome: 'Losartana Potássica 50mg', principio: 'Losartana', categoria: 'Genérico', estoque: 248, preco: '12,90', status: 'Disponível' },
+      { id: '2', nome: 'Dipirona Sódica 500mg', principio: 'Dipirona', categoria: 'Genérico', estoque: 512, preco: '8,50', status: 'Disponível' },
+      { id: '3', nome: 'Amoxicilina 500mg', principio: 'Amoxicilina', categoria: 'Referência', estoque: 87, preco: '24,70', status: 'Disponível' },
+      { id: '4', nome: 'Insulina Glargina 100UI/mL', principio: 'Insulina glargina', categoria: 'Controlado', estoque: 14, preco: '189,90', status: 'Estoque baixo' },
+      { id: '5', nome: 'Cetoconazol Shampoo 2%', principio: 'Cetoconazol', categoria: 'Similar', estoque: 65, preco: '28,00', status: 'Disponível' },
+      { id: '6', nome: 'Vitamina D3 2000UI', principio: 'Colecalciferol', categoria: 'Similar', estoque: 0, preco: '42,00', status: 'Esgotado' },
+      { id: '7', nome: 'La Roche-Posay Anthelios FPS60', principio: '—', categoria: 'Dermocosméticos', estoque: 33, preco: '89,90', status: 'Disponível' },
+      { id: '8', nome: 'Ritalina LA 20mg', principio: 'Metilfenidato', categoria: 'Controlado', estoque: 8, preco: '145,00', status: 'Estoque baixo' },
+      { id: '9', nome: 'Atenolol 25mg', principio: 'Atenolol', categoria: 'Genérico', estoque: 310, preco: '9,20', status: 'Disponível' },
+      { id: '10', nome: 'Omeprazol 20mg', principio: 'Omeprazol', categoria: 'Genérico', estoque: 420, preco: '11,50', status: 'Disponível' },
+    ];
+
+    function statusClass(s) {
+      if (s === 'Disponível') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      if (s === 'Estoque baixo') return 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500';
+      return 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500';
+    }
+    function estoqueClass(n) {
+      if (n === 0) return 'text-error-600 font-semibold';
+      if (n < 20) return 'text-warning-600 font-semibold';
+      return 'text-heading';
+    }
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const cf = document.getElementById('cat-filter').value;
+      const filtered = ROWS.filter((r) =>
+        (!q || r.nome.toLowerCase().includes(q) || r.principio.toLowerCase().includes(q)) &&
+        (!cf || r.categoria === cf)
+      );
+      document.getElementById('rows').innerHTML = filtered.length ? filtered.map((r) => `
+        <tr class="text-body">
+          <td class="py-3"><input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></td>
+          <td class="py-3 pr-4 font-medium text-heading">${r.nome}</td>
+          <td class="py-3 pr-4 text-muted">${r.principio}</td>
+          <td class="py-3 pr-4">
+            <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-body dark:bg-gray-800">${r.categoria}</span>
+          </td>
+          <td class="py-3 pr-4 ${estoqueClass(r.estoque)}">${r.estoque} un.</td>
+          <td class="py-3 pr-4 font-medium text-heading">R$ ${r.preco}</td>
+          <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(r.status)}">${r.status}</span></td>
+          <td class="py-3 pr-4">
+            <div class="flex items-center justify-end gap-1">
+              <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('eye', { size: 16 })}</button>
+              <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('edit', { size: 16 })}</button>
+              <button class="rounded-md p-1.5 text-muted hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/15">${icon('trash', { size: 16 })}</button>
+            </div>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="8" class="py-8 text-center text-sm text-muted">Nenhum medicamento encontrado.</td></tr>';
+      document.getElementById('row-count').textContent = filtered.length;
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('cat-filter').addEventListener('change', render);
+    document.getElementById('select-all').addEventListener('change', (e) => {
+      document.querySelectorAll('#rows input[type=checkbox]').forEach((cb) => { cb.checked = e.target.checked; });
+    });
+    render();
+  </script>
+</body>
+</html>

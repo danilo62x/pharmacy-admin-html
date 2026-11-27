@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Clientes — FarmaPanel</title>
+
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/menu.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="space-y-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-title-sm font-bold text-heading">Clientes</h1>
+          <p class="mt-1 text-sm text-muted">Cadastro e histórico de compras dos clientes.</p>
+        </div>
+        <button class="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+          <span id="btn-add-icon"></span> Novo cliente
+        </button>
+      </div>
+
+      <section class="surface-card rounded-2xl border shadow-theme-sm">
+        <header class="flex flex-col gap-3 border-b border-themed px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
+          <div>
+            <h3 class="text-base font-semibold text-heading">Cadastro de Clientes</h3>
+            <p class="mt-0.5 text-xs text-muted">Pesquise por nome, CPF ou telefone</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="search" placeholder="Buscar..." class="h-9 w-44 rounded-lg border border-themed bg-gray-50 px-3 text-sm text-body outline-none focus:border-brand-300 dark:bg-gray-900" />
+            <select id="status-filter" class="surface-card h-9 rounded-lg border border-themed bg-card-bg px-3 text-sm text-body outline-none focus:border-brand-300">
+              <option value="">Todos</option>
+              <option>Ativo</option>
+              <option>Inativo</option>
+              <option>VIP</option>
+            </select>
+          </div>
+        </header>
+        <div class="overflow-x-auto p-5 md:p-6">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-themed text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th class="w-12 py-3"><input type="checkbox" id="select-all" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></th>
+                <th class="py-3 pr-4 font-medium">Cliente</th>
+                <th class="py-3 pr-4 font-medium">CPF</th>
+                <th class="py-3 pr-4 font-medium">Telefone</th>
+                <th class="py-3 pr-4 font-medium">Última compra</th>
+                <th class="py-3 pr-4 font-medium">Total gasto</th>
+                <th class="py-3 pr-4 font-medium">Status</th>
+                <th class="py-3 pr-4 font-medium">Desde</th>
+                <th class="py-3 pr-4 text-right font-medium">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rows" class="divide-y divide-themed"></tbody>
+          </table>
+        </div>
+        <footer class="border-t border-themed px-5 py-3 text-xs text-muted md:px-6">
+          Mostrando <span id="row-count">0</span> clientes
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script>
+    document.getElementById('btn-add-icon').innerHTML = icon('plus', { size: 16, strokeWidth: 2.5 });
+
+    const ROWS = [
+      { id: '1', nome: 'Fernanda Oliveira', initials: 'FO', cpf: '123.456.789-00', telefone: '(11) 99234-5678', ultimaCompra: '27/06/2026', total: '1.240,80', status: 'VIP' },
+      { id: '2', nome: 'Roberto Alves', initials: 'RA', cpf: '234.567.890-11', telefone: '(11) 98765-4321', ultimaCompra: '27/06/2026', total: '328,40', status: 'Ativo' },
+      { id: '3', nome: 'Juliana Castro', initials: 'JC', cpf: '345.678.901-22', telefone: '(21) 97654-3210', ultimaCompra: '27/06/2026', total: '89,50', status: 'Ativo' },
+      { id: '4', nome: 'Marcos Ferreira', initials: 'MF', cpf: '456.789.012-33', telefone: '(11) 96543-2109', ultimaCompra: '26/06/2026', total: '2.876,20', status: 'VIP' },
+      { id: '5', nome: 'Patricia Santos', initials: 'PS', cpf: '567.890.123-44', telefone: '(11) 95432-1098', ultimaCompra: '26/06/2026', total: '154,00', status: 'Ativo' },
+      { id: '6', nome: 'Eduardo Ramos', initials: 'ER', cpf: '678.901.234-55', telefone: '(31) 94321-0987', ultimaCompra: '26/06/2026', total: '742,60', status: 'Ativo' },
+      { id: '7', nome: 'Sabrina Duarte', initials: 'SD', cpf: '789.012.345-66', telefone: '(11) 93210-9876', ultimaCompra: '26/06/2026', total: '67,80', status: 'Ativo' },
+      { id: '8', nome: 'Carlos Monteiro', initials: 'CM', cpf: '890.123.456-77', telefone: '(11) 92109-8765', ultimaCompra: '25/06/2026', total: '1.890,00', status: 'VIP' },
+      { id: '9', nome: 'Renata Lopes', initials: 'RL', cpf: '901.234.567-88', telefone: '(41) 91098-7654', ultimaCompra: '25/06/2026', total: '215,40', status: 'Ativo' },
+      { id: '10', nome: 'Thiago Nascimento', initials: 'TN', cpf: '012.345.678-99', telefone: '(11) 90987-6543', ultimaCompra: '25/06/2026', total: '3.120,00', status: 'VIP' },
+      { id: '11', nome: 'Beatriz Cardoso', initials: 'BC', cpf: '123.987.654-00', telefone: '(11) 98877-6655', ultimaCompra: '10/03/2026', total: '42,90', status: 'Inativo' },
+      { id: '12', nome: 'Diego Marques', initials: 'DM', cpf: '234.876.543-11', telefone: '(21) 97766-5544', ultimaCompra: '05/01/2026', total: '98,00', status: 'Inativo' },
+    ];
+
+    const DESDE = ['Jan/2024', 'Mar/2024', 'Jun/2024', 'Ago/2024', 'Set/2024', 'Out/2024', 'Nov/2024', 'Jan/2025', 'Fev/2025', 'Mar/2025', 'Abr/2025', 'Mai/2025'];
+
+    function statusClass(s) {
+      if (s === 'VIP') return 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500';
+      if (s === 'Ativo') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      return 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400';
+    }
+    const COLORS = ['bg-brand-100 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400', 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-400', 'bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-400', 'bg-blue-light-50 text-blue-light-600 dark:bg-blue-light-500/15 dark:text-blue-light-400'];
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const sf = document.getElementById('status-filter').value;
+      const filtered = ROWS.filter((r) =>
+        (!q || r.nome.toLowerCase().includes(q) || r.cpf.includes(q) || r.telefone.includes(q)) &&
+        (!sf || r.status === sf)
+      );
+      document.getElementById('rows').innerHTML = filtered.length ? filtered.map((r, i) => `
+        <tr class="text-body">
+          <td class="py-3"><input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></td>
+          <td class="py-3 pr-4">
+            <div class="flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${COLORS[i % COLORS.length]}">${r.initials}</span>
+              <span class="font-medium text-heading">${r.nome}</span>
+            </div>
+          </td>
+          <td class="py-3 pr-4 font-mono text-xs text-muted">${r.cpf}</td>
+          <td class="py-3 pr-4 text-muted">${r.telefone}</td>
+          <td class="py-3 pr-4 text-muted">${r.ultimaCompra}</td>
+          <td class="py-3 pr-4 font-medium text-heading">R$ ${r.total}</td>
+          <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(r.status)}">${r.status}</span></td>
+          <td class="py-3 pr-4 text-muted">${DESDE[i] || 'Jan/2025'}</td>
+          <td class="py-3 pr-4">
+            <div class="flex items-center justify-end gap-1">
+              <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('eye', { size: 16 })}</button>
+              <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('edit', { size: 16 })}</button>
+              <button class="rounded-md p-1.5 text-muted hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/15">${icon('trash', { size: 16 })}</button>
+            </div>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="9" class="py-8 text-center text-sm text-muted">Nenhum cliente encontrado.</td></tr>';
+      document.getElementById('row-count').textContent = filtered.length;
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('status-filter').addEventListener('change', render);
+    document.getElementById('select-all').addEventListener('change', (e) => {
+      document.querySelectorAll('#rows input[type=checkbox]').forEach((cb) => { cb.checked = e.target.checked; });
+    });
+    render();
+  </script>
+</body>
+</html>

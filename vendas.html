@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Vendas — FarmaPanel</title>
+
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/menu.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="space-y-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-title-sm font-bold text-heading">Vendas</h1>
+          <p class="mt-1 text-sm text-muted">Histórico de transações e movimentações do caixa.</p>
+        </div>
+        <button class="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+          <span id="btn-add-icon"></span> Nova venda
+        </button>
+      </div>
+
+      <!-- Resumo rápido -->
+      <div id="stats-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-3"></div>
+
+      <section class="surface-card rounded-2xl border shadow-theme-sm">
+        <header class="flex flex-col gap-3 border-b border-themed px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
+          <div>
+            <h3 class="text-base font-semibold text-heading">Histórico de Vendas</h3>
+            <p class="mt-0.5 text-xs text-muted">Filtre por status ou pesquise pelo cliente</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="search" placeholder="Buscar..." class="h-9 w-44 rounded-lg border border-themed bg-gray-50 px-3 text-sm text-body outline-none focus:border-brand-300 dark:bg-gray-900" />
+            <select id="status-filter" class="surface-card h-9 rounded-lg border border-themed bg-card-bg px-3 text-sm text-body outline-none focus:border-brand-300">
+              <option value="">Todos</option>
+              <option>Concluída</option>
+              <option>Pendente</option>
+              <option>Cancelada</option>
+            </select>
+          </div>
+        </header>
+        <div class="overflow-x-auto p-5 md:p-6">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-themed text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th class="w-12 py-3"><input type="checkbox" id="select-all" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></th>
+                <th class="py-3 pr-4 font-medium">Venda</th>
+                <th class="py-3 pr-4 font-medium">Cliente</th>
+                <th class="py-3 pr-4 font-medium">Itens</th>
+                <th class="py-3 pr-4 font-medium">Pagamento</th>
+                <th class="py-3 pr-4 font-medium">Valor</th>
+                <th class="py-3 pr-4 font-medium">Status</th>
+                <th class="py-3 pr-4 font-medium">Data / Hora</th>
+                <th class="py-3 pr-4 text-right font-medium">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rows" class="divide-y divide-themed"></tbody>
+          </table>
+        </div>
+        <footer class="border-t border-themed px-5 py-3 text-xs text-muted md:px-6">
+          Mostrando <span id="row-count">0</span> vendas
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script>
+    document.getElementById('btn-add-icon').innerHTML = icon('plus', { size: 16, strokeWidth: 2.5 });
+
+    const MINI_STATS = [
+      { title: 'Vendas hoje', value: '127', icon: 'shopping-bag', accent: 'brand' },
+      { title: 'Faturamento hoje', value: 'R$ 4.892', icon: 'dollar', accent: 'success' },
+      { title: 'Ticket médio', value: 'R$ 38,52', icon: 'trending-up', accent: 'warning' },
+    ];
+    const BG = { brand: 'bg-brand-50 dark:bg-brand-500/15', success: 'bg-success-50 dark:bg-success-500/15', warning: 'bg-warning-50 dark:bg-warning-500/15' };
+    const COL = { brand: 'text-brand-500', success: 'text-success-600', warning: 'text-warning-600' };
+    document.getElementById('stats-grid').innerHTML = MINI_STATS.map((s) => `
+      <div class="surface-card rounded-2xl border p-5 shadow-theme-sm">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl ${BG[s.accent]}">
+            <span class="${COL[s.accent]}">${icon(s.icon, { size: 20 })}</span>
+          </div>
+          <div>
+            <p class="text-xs text-muted">${s.title}</p>
+            <p class="mt-0.5 text-lg font-bold text-heading">${s.value}</p>
+          </div>
+        </div>
+      </div>`).join('');
+
+    const ROWS = [
+      { id: '1', cliente: 'Fernanda Oliveira', itens: 3, pagamento: 'Cartão de Débito', valor: '87,30', status: 'Concluída', data: '27/06/2026, 10:14' },
+      { id: '2', cliente: 'Roberto Alves', itens: 2, pagamento: 'Pix', valor: '54,70', status: 'Concluída', data: '27/06/2026, 09:32' },
+      { id: '3', cliente: 'Juliana Castro', itens: 1, pagamento: 'Dinheiro', valor: '32,50', status: 'Pendente', data: '27/06/2026, 08:55' },
+      { id: '4', cliente: 'Marcos Ferreira', itens: 4, pagamento: 'Cartão de Crédito', valor: '234,80', status: 'Concluída', data: '26/06/2026, 17:40' },
+      { id: '5', cliente: 'Patricia Santos', itens: 2, pagamento: 'Pix', valor: '76,00', status: 'Cancelada', data: '26/06/2026, 14:20' },
+      { id: '6', cliente: 'Eduardo Ramos', itens: 5, pagamento: 'Cartão de Crédito', valor: '312,40', status: 'Concluída', data: '26/06/2026, 11:08' },
+      { id: '7', cliente: 'Sabrina Duarte', itens: 1, pagamento: 'Dinheiro', valor: '18,90', status: 'Concluída', data: '26/06/2026, 09:15' },
+      { id: '8', cliente: 'Carlos Monteiro', itens: 3, pagamento: 'Pix', valor: '119,50', status: 'Concluída', data: '25/06/2026, 16:50' },
+      { id: '9', cliente: 'Renata Lopes', itens: 2, pagamento: 'Cartão de Débito', valor: '45,80', status: 'Concluída', data: '25/06/2026, 14:30' },
+      { id: '10', cliente: 'Thiago Nascimento', itens: 6, pagamento: 'Cartão de Crédito', valor: '489,00', status: 'Pendente', data: '25/06/2026, 11:22' },
+    ];
+
+    function statusClass(s) {
+      if (s === 'Concluída') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      if (s === 'Pendente') return 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500';
+      return 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500';
+    }
+    function pagClass(p) {
+      if (p === 'Pix') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      if (p.includes('Crédito')) return 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400';
+      if (p.includes('Débito')) return 'bg-blue-light-50 text-blue-light-700 dark:bg-blue-light-500/15 dark:text-blue-light-500';
+      return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400';
+    }
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const sf = document.getElementById('status-filter').value;
+      const filtered = ROWS.filter((r) =>
+        (!q || r.cliente.toLowerCase().includes(q)) &&
+        (!sf || r.status === sf)
+      );
+      document.getElementById('rows').innerHTML = filtered.length ? filtered.map((r) => `
+        <tr class="text-body">
+          <td class="py-3"><input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></td>
+          <td class="py-3 pr-4 font-mono text-xs text-muted">#${r.id.padStart(5, '0')}</td>
+          <td class="py-3 pr-4 font-medium text-heading">${r.cliente}</td>
+          <td class="py-3 pr-4 text-muted">${r.itens} ${r.itens === 1 ? 'item' : 'itens'}</td>
+          <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${pagClass(r.pagamento)}">${r.pagamento}</span></td>
+          <td class="py-3 pr-4 font-medium text-heading">R$ ${r.valor}</td>
+          <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(r.status)}">${r.status}</span></td>
+          <td class="py-3 pr-4 text-muted">${r.data}</td>
+          <td class="py-3 pr-4">
+            <div class="flex items-center justify-end gap-1">
+              <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('eye', { size: 16 })}</button>
+              <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('download', { size: 16 })}</button>
+              <button class="rounded-md p-1.5 text-muted hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/15">${icon('trash', { size: 16 })}</button>
+            </div>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="9" class="py-8 text-center text-sm text-muted">Nenhuma venda encontrada.</td></tr>';
+      document.getElementById('row-count').textContent = filtered.length;
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('status-filter').addEventListener('change', render);
+    document.getElementById('select-all').addEventListener('change', (e) => {
+      document.querySelectorAll('#rows input[type=checkbox]').forEach((cb) => { cb.checked = e.target.checked; });
+    });
+    render();
+  </script>
+</body>
+</html>

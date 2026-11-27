@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Fornecedores — FarmaPanel</title>
+
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/menu.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="space-y-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-title-sm font-bold text-heading">Fornecedores</h1>
+          <p class="mt-1 text-sm text-muted">Distribuidoras e parceiros de abastecimento.</p>
+        </div>
+        <button class="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+          <span id="btn-add-icon"></span> Novo fornecedor
+        </button>
+      </div>
+
+      <section class="surface-card rounded-2xl border shadow-theme-sm">
+        <header class="flex flex-col gap-3 border-b border-themed px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
+          <div>
+            <h3 class="text-base font-semibold text-heading">Cadastro de Fornecedores</h3>
+            <p class="mt-0.5 text-xs text-muted">Pesquise por razão social, CNPJ ou segmento</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="search" placeholder="Buscar..." class="h-9 w-44 rounded-lg border border-themed bg-gray-50 px-3 text-sm text-body outline-none focus:border-brand-300 dark:bg-gray-900" />
+            <select id="status-filter" class="surface-card h-9 rounded-lg border border-themed bg-card-bg px-3 text-sm text-body outline-none focus:border-brand-300">
+              <option value="">Todos</option>
+              <option>Ativo</option>
+              <option>Inativo</option>
+              <option>Em análise</option>
+            </select>
+          </div>
+        </header>
+        <div class="overflow-x-auto p-5 md:p-6">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-themed text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th class="w-12 py-3"><input type="checkbox" id="select-all" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></th>
+                <th class="py-3 pr-4 font-medium">Fornecedor</th>
+                <th class="py-3 pr-4 font-medium">CNPJ</th>
+                <th class="py-3 pr-4 font-medium">Segmento</th>
+                <th class="py-3 pr-4 font-medium">Contato</th>
+                <th class="py-3 pr-4 font-medium">Prazo (dias)</th>
+                <th class="py-3 pr-4 font-medium">Status</th>
+                <th class="py-3 pr-4 font-medium">Último pedido</th>
+                <th class="py-3 pr-4 text-right font-medium">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rows" class="divide-y divide-themed"></tbody>
+          </table>
+        </div>
+        <footer class="border-t border-themed px-5 py-3 text-xs text-muted md:px-6">
+          Mostrando <span id="row-count">0</span> fornecedores
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script>
+    document.getElementById('btn-add-icon').innerHTML = icon('plus', { size: 16, strokeWidth: 2.5 });
+
+    const ROWS = [
+      { id: '1', nome: 'Profarma Distribuidora', sigla: 'PF', cnpj: '12.345.678/0001-90', segmento: 'Medicamentos', contato: 'vendas@profarma.com.br', prazo: 2, status: 'Ativo', ultimo: '25/06/2026' },
+      { id: '2', nome: 'Eurofarma Laboratórios', sigla: 'EF', cnpj: '23.456.789/0001-01', segmento: 'Genéricos', contato: 'comercial@eurofarma.com.br', prazo: 3, status: 'Ativo', ultimo: '24/06/2026' },
+      { id: '3', nome: 'L\'Oréal Brasil (Derma)', sigla: 'LO', cnpj: '34.567.890/0001-12', segmento: 'Dermocosméticos', contato: 'farma@loreal.com.br', prazo: 5, status: 'Ativo', ultimo: '20/06/2026' },
+      { id: '4', nome: 'Cristália Produtos Químicos', sigla: 'CQ', cnpj: '45.678.901/0001-23', segmento: 'Controlados', contato: 'pedidos@cristalia.com.br', prazo: 7, status: 'Ativo', ultimo: '18/06/2026' },
+      { id: '5', nome: 'Biomm S.A.', sigla: 'BM', cnpj: '56.789.012/0001-34', segmento: 'Insulinas', contato: 'distribuidores@biomm.com.br', prazo: 4, status: 'Ativo', ultimo: '15/06/2026' },
+      { id: '6', nome: 'Hypera Pharma', sigla: 'HP', cnpj: '67.890.123/0001-45', segmento: 'Medicamentos', contato: 'trade@hypera.com.br', prazo: 3, status: 'Em análise', ultimo: '10/06/2026' },
+      { id: '7', nome: 'União Química Farmacêutica', sigla: 'UQ', cnpj: '78.901.234/0001-56', segmento: 'Genéricos', contato: 'comercial@uniaoq.com.br', prazo: 5, status: 'Ativo', ultimo: '08/06/2026' },
+      { id: '8', nome: 'Distribuidora Martins', sigla: 'DM', cnpj: '89.012.345/0001-67', segmento: 'Higiene & Beleza', contato: 'farma@martins.com.br', prazo: 2, status: 'Inativo', ultimo: '15/03/2026' },
+    ];
+
+    function statusClass(s) {
+      if (s === 'Ativo') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      if (s === 'Em análise') return 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500';
+      return 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400';
+    }
+    function prazoClass(p) {
+      if (p <= 2) return 'text-success-600 font-semibold';
+      if (p <= 5) return 'text-heading';
+      return 'text-warning-600';
+    }
+    const COLORS = ['bg-brand-100 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400', 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-400', 'bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-400', 'bg-blue-light-50 text-blue-light-600 dark:bg-blue-light-500/15 dark:text-blue-light-400'];
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const sf = document.getElementById('status-filter').value;
+      const filtered = ROWS.filter((r) =>
+        (!q || r.nome.toLowerCase().includes(q) || r.cnpj.includes(q) || r.segmento.toLowerCase().includes(q)) &&
+        (!sf || r.status === sf)
+      );
+      document.getElementById('rows').innerHTML = filtered.length ? filtered.map((r, i) => `
+        <tr class="text-body">
+          <td class="py-3"><input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" /></td>
+          <td class="py-3 pr-4">
+            <div class="flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold ${COLORS[i % COLORS.length]}">${r.sigla}</span>
+              <span class="font-medium text-heading">${r.nome}</span>
+            </div>
+          </td>
+          <td class="py-3 pr-4 font-mono text-xs text-muted">${r.cnpj}</td>
+          <td class="py-3 pr-4">
+            <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-body dark:bg-gray-800">${r.segmento}</span>
+          </td>
+          <td class="py-3 pr-4 text-muted">${r.contato}</td>
+          <td class="py-3 pr-4 ${prazoClass(r.prazo)}">${r.prazo}d</td>
+          <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(r.status)}">${r.status}</span></td>
+          <td class="py-3 pr-4 text-muted">${r.ultimo}</td>
+          <td class="py-3 pr-4">
+            <div class="flex items-center justify-end gap-1">
+              <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('eye', { size: 16 })}</button>
+              <button class="rounded-md p-1.5 text-muted hover:bg-gray-100 hover:text-brand-500 dark:hover:bg-gray-800">${icon('edit', { size: 16 })}</button>
+              <button class="rounded-md p-1.5 text-muted hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/15">${icon('trash', { size: 16 })}</button>
+            </div>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="9" class="py-8 text-center text-sm text-muted">Nenhum fornecedor encontrado.</td></tr>';
+      document.getElementById('row-count').textContent = filtered.length;
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('status-filter').addEventListener('change', render);
+    document.getElementById('select-all').addEventListener('change', (e) => {
+      document.querySelectorAll('#rows input[type=checkbox]').forEach((cb) => { cb.checked = e.target.checked; });
+    });
+    render();
+  </script>
+</body>
+</html>
